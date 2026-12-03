@@ -6,6 +6,8 @@ const Icon = (): ReactNode => <svg />;
 
 const Card = ({ label }: Props): ReactNode => <span>{label}</span>;
 
+const Group = { Item: Card };
+
 // a plain string prop, already brace-free
 export const PlainProp = (): ReactNode => <Card label="hello" />;
 
@@ -21,3 +23,15 @@ export const WithChildren = (): ReactNode => (
     <Icon />
   </Card>
 );
+
+// a single space is a real child, so the element is not empty
+export const Whitespace = (): ReactNode => <span> </span>;
+
+// a template literal with an expression needs its braces
+export const Template = ({ label }: Props): ReactNode => <Card label={`${label}!`} />;
+
+// a member expression is fine as long as each part is PascalCase
+export const Member = (): ReactNode => <Group.Item />;
+
+// DOM elements are lowercase, and that is not a PascalCase violation
+export const Native = (): ReactNode => <span>hello</span>;
