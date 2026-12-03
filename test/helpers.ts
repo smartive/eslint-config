@@ -1,4 +1,5 @@
 import { ESLint, type Linter } from 'eslint';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, type ConfigType } from '../dist/index.js';
@@ -18,14 +19,15 @@ export const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures'
  */
 process.chdir(FIXTURES);
 
-const linters = new Map<ConfigType, ESLint>();
+const linters = new Map<string, ESLint>();
 
-const linterFor = (type: ConfigType): ESLint => {
-  let linter = linters.get(type);
+const linterFor = (type: ConfigType, fix = false): ESLint => {
+  const key = `${type}:${fix}`;
+  let linter = linters.get(key);
 
   if (!linter) {
-    linter = new ESLint({ cwd: FIXTURES, overrideConfigFile: true, overrideConfig: config(type) });
-    linters.set(type, linter);
+    linter = new ESLint({ cwd: FIXTURES, overrideConfigFile: true, overrideConfig: config(type), fix });
+    linters.set(key, linter);
   }
 
   return linter;
@@ -41,6 +43,17 @@ export const lint = async (type: ConfigType, fixture: string): Promise<Linter.Li
   const [result] = await linterFor(type).lintFiles([join(FIXTURES, fixture)]);
 
   return result?.messages ?? [];
+};
+
+/**
+ * Lints a single fixture with `--fix` and returns the fixed source, split into lines. Nothing is written
+ * to disk. If no fix applied, the source comes back unchanged.
+ */
+export const fixedLines = async (type: ConfigType, fixture: string): Promise<string[]> => {
+  const path = join(FIXTURES, fixture);
+  const [result] = await linterFor(type, true).lintFiles([path]);
+
+  return (result?.output ?? (await readFile(path, 'utf8'))).split('\n');
 };
 
 /** Problems on a given 1-based line, ignoring which rule produced them. */

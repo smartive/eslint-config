@@ -1,7 +1,7 @@
 import type { Linter } from 'eslint';
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { describeMessages, isIgnored, lint, problemsOnLine, type ConfigType } from './helpers.ts';
+import { describeMessages, fixedLines, isIgnored, lint, problemsOnLine, type ConfigType } from './helpers.ts';
 
 const expectProblemOn = (type: ConfigType, fixture: string, line: number, what: string): void => {
   it(what, async () => {
@@ -241,7 +241,8 @@ const runA11yCases = (type: ConfigType): void => {
 };
 
 /**
- * The three `@stylistic` JSX rules, which fill the gap left by `eslint-plugin-react`.
+ * The three `@stylistic` JSX rules, which fill the gap left by `eslint-plugin-react`. Every option set in
+ * `reactRules` is pinned, and so is the `allowAllCaps` default, so an upstream change to either shows up here.
  *
  * Matched on the message rather than the rule id, like everything else here: ESLint Stylistic is one
  * possible source for these checks, not the only conceivable one.
@@ -258,10 +259,31 @@ const runStylisticJsxCases = (type: ConfigType): void => {
     });
   };
 
-  expectMessageOn('stylistic-jsx.tsx', 10, 'Curly braces are unnecessary', 'flags curly braces around a string prop');
-  expectMessageOn('stylistic-jsx.tsx', 13, 'Curly braces are unnecessary', 'flags curly braces around a string child');
-  expectMessageOn('stylistic-jsx.tsx', 16, 'self-closing', 'flags a childless component that is not self-closing');
-  expectMessageOn('stylistic-jsx.tsx', 19, 'PascalCase', 'flags a component name that is not PascalCase');
+  expectMessageOn('stylistic-jsx.tsx', 14, 'Curly braces are unnecessary', 'flags curly braces around a string prop');
+  expectMessageOn('stylistic-jsx.tsx', 17, 'Curly braces are unnecessary', 'flags curly braces around a string child');
+  expectMessageOn('stylistic-jsx.tsx', 20, 'self-closing', 'flags a childless component that is not self-closing');
+  expectMessageOn('stylistic-jsx.tsx', 23, 'PascalCase', 'flags a component name that is not PascalCase');
+  expectMessageOn('stylistic-jsx.tsx', 26, 'self-closing', 'flags a childless DOM element that is not self-closing');
+  expectMessageOn('stylistic-jsx.tsx', 29, 'JSX expression', 'flags a JSX element prop value without braces');
+  expectMessageOn('stylistic-jsx.tsx', 32, 'Curly braces are unnecessary', 'flags a plain template literal prop');
+  expectMessageOn('stylistic-jsx.tsx', 35, 'PascalCase', 'flags an all-caps component name');
+
+  // `eslint --fix` is how most of these get resolved, so what the fixes produce is part of the behaviour
+  it('fixes the stylistic JSX problems', async () => {
+    const lines = await fixedLines(type, 'stylistic-jsx.tsx');
+    const expected: Record<number, string> = {
+      14: `export const CurlyProp = (): ReactNode => <Card label="hello" />;`,
+      17: `export const CurlyChild = (): ReactNode => <Card>hello</Card>;`,
+      20: `export const NotSelfClosing = (): ReactNode => <Card label="hello" />;`,
+      26: `export const EmptyDiv = (): ReactNode => <div />;`,
+      29: `export const BareElementProp = (): ReactNode => <Card icon={<Icon />} />;`,
+      32: `export const CurlyTemplate = (): ReactNode => <Card label="hello" />;`,
+    };
+
+    for (const [line, source] of Object.entries(expected)) {
+      assert.equal(lines[Number(line) - 1], source, `unexpected fix on stylistic-jsx.tsx:${line}`);
+    }
+  });
 
   expectClean(type, 'stylistic-jsx-clean.tsx', 'leaves necessary braces, element props and real children alone');
 };
