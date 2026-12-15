@@ -41,6 +41,21 @@ const expectSeverityOn = (
   });
 };
 
+/**
+ * Like `expectProblemOn`, but the problem's message must contain `needle`. For checks another rule also
+ * reports on the same line — Prettier, most often — where any problem at all would prove nothing.
+ */
+const expectMessageOnFor = (type: ConfigType, fixture: string, line: number, needle: string, what: string): void => {
+  it(what, async () => {
+    const messages = await lint(type, fixture);
+
+    assert.ok(
+      problemsOnLine(messages, line).some((message) => message.message.includes(needle)),
+      `expected a problem mentioning "${needle}" on ${fixture}:${line}, got:\n${describeMessages(messages)}`,
+    );
+  });
+};
+
 const expectClean = (type: ConfigType, fixture: string, what: string): void => {
   it(what, async () => {
     const messages = await lint(type, fixture);
@@ -57,6 +72,15 @@ export const runSharedCases = (type: ConfigType): void => {
   expectClean(type, 'clean.ts', 'reports nothing for a clean file');
   expectProblemOn(type, 'default-rules.ts', 2, 'flags console.log');
   expectProblemOn(type, 'default-rules.ts', 4, 'flags loose equality');
+  expectMessageOnFor(
+    type,
+    'deprecated-replacements.ts',
+    5,
+    'Expected blank line',
+    'flags a return without a blank line before it',
+  );
+  expectMessageOnFor(type, 'deprecated-replacements.ts', 8, 'Unnecessary semicolon', 'flags an extra semicolon');
+  expectMessageOnFor(type, 'deprecated-replacements.ts', 1, 'require()', 'flags a require() import');
   expectProblemOn(type, 'typescript-rules.ts', 1, 'flags explicit any');
   expectProblemOn(type, 'floating-promise.ts', 6, 'flags a floating promise');
   expectProblemOn(type, 'prettier.ts', 2, 'flags a prettier violation');
@@ -248,16 +272,8 @@ const runA11yCases = (type: ConfigType): void => {
  * possible source for these checks, not the only conceivable one.
  */
 const runStylisticJsxCases = (type: ConfigType): void => {
-  const expectMessageOn = (fixture: string, line: number, needle: string, what: string): void => {
-    it(what, async () => {
-      const messages = await lint(type, fixture);
-
-      assert.ok(
-        problemsOnLine(messages, line).some((message) => message.message.includes(needle)),
-        `expected a problem mentioning "${needle}" on ${fixture}:${line}, got:\n${describeMessages(messages)}`,
-      );
-    });
-  };
+  const expectMessageOn = (fixture: string, line: number, needle: string, what: string): void =>
+    expectMessageOnFor(type, fixture, line, needle, what);
 
   expectMessageOn('stylistic-jsx.tsx', 14, 'Curly braces are unnecessary', 'flags curly braces around a string prop');
   expectMessageOn('stylistic-jsx.tsx', 17, 'Curly braces are unnecessary', 'flags curly braces around a string child');

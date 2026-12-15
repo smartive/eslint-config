@@ -21,7 +21,7 @@ process.chdir(FIXTURES);
 
 const linters = new Map<string, ESLint>();
 
-const linterFor = (type: ConfigType, fix = false): ESLint => {
+export const linterFor = (type: ConfigType, fix = false): ESLint => {
   const key = `${type}:${fix}`;
   let linter = linters.get(key);
 

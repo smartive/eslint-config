@@ -18,8 +18,15 @@ const typescriptEslintParserPath = createRequire(createRequire(import.meta.url).
   '@typescript-eslint/parser',
 );
 
+/**
+ * ESLint Stylistic is registered here, so every rule set has it: `defaultRules` uses two of its rules in
+ * place of deprecated core rules (`padding-line-between-statements` for `newline-before-return`,
+ * `no-extra-semi` for its namesake), and `reactRules` adds three JSX rules. Registering the plugin also lets a consuming project opt into the
+ * rest of it by rule id.
+ */
 const baseConfig: Linter.Config = {
   name: '@smartive/eslint-config/base',
+  plugins: { '@stylistic': stylistic },
   rules: { ...defaultRules, ...typescriptRules, ...prettierRules },
   languageOptions: {
     ecmaVersion: 2020,
@@ -60,9 +67,6 @@ const jsDisableTypeCheckedReact: Linter.Config = {
 };
 
 /**
- * Only the three `@stylistic` JSX rules in `reactRules` are switched on — see the comment there.
- * Registering the plugin also lets a consuming project opt into the rest of it by rule id.
- *
  * The accessibility rules come from `eslint-plugin-jsx-a11y-x`, a fork of `eslint-plugin-jsx-a11y`. The
  * original runs on ESLint 10 too, but its peer range ends at `^9`, so npm refuses to install it next to
  * ESLint 10. Its recommended preset is taken from the plugin rather than copied, so new rules in it reach
@@ -70,7 +74,7 @@ const jsDisableTypeCheckedReact: Linter.Config = {
  */
 const reactConfig: Linter.Config = {
   name: '@smartive/eslint-config/react',
-  plugins: { '@smartive-eslint': smartivePlugin, '@stylistic': stylistic, 'jsx-a11y-x': jsxA11y },
+  plugins: { '@smartive-eslint': smartivePlugin, 'jsx-a11y-x': jsxA11y },
   rules: { ...reactRules, ...(jsxA11y.configs.recommended.rules as Linter.RulesRecord), ...a11yRules },
 };
 

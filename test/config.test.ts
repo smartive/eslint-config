@@ -1,7 +1,10 @@
+import type { Linter } from 'eslint';
+import { builtinRules } from 'eslint/use-at-your-own-risk';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { config } from '../dist/index.js';
-import { describeMessages, lint, type ConfigType } from './helpers.ts';
+import { describeMessages, FIXTURES, lint, linterFor, type ConfigType } from './helpers.ts';
 
 describe('config()', () => {
   for (const type of ['typescript', 'react', 'nextjs'] satisfies ConfigType[]) {
@@ -69,5 +72,38 @@ describe('accessibility rule namespace', () => {
         `expected the "jsx-a11y-x" prefix, got:\n${describeMessages(messages)}`,
       );
     });
+  }
+});
+
+/**
+ * ESLint and the plugins mark rules they are about to drop as `meta.deprecated`. A deprecated rule keeps
+ * working until its removal, and then the rule set fails to load with `Definition for rule … was not
+ * found` — so none may be switched on. Rules that are switched off, such as the formatting rules
+ * `eslint-config-prettier` turns off, do no harm and are left alone.
+ */
+describe('deprecated rules', () => {
+  for (const type of ['typescript', 'react', 'nextjs'] satisfies ConfigType[]) {
+    for (const file of ['clean.ts', 'clean-component.tsx', 'clean.mjs', 'jsx-in-js.js']) {
+      it(`switches on no deprecated rule for ${file} in "${type}"`, async () => {
+        const resolved = (await linterFor(type).calculateConfigForFile(join(FIXTURES, file))) as Linter.Config | undefined;
+
+        const deprecated = Object.entries(resolved?.rules ?? {})
+          .filter(([, entry]) => {
+            const severity = Array.isArray(entry) ? entry[0] : entry;
+
+            return severity !== 0 && severity !== 'off';
+          })
+          .map(([id]) => id)
+          .filter((id) => {
+            const slash = id.lastIndexOf('/');
+            const rule =
+              slash === -1 ? builtinRules.get(id) : resolved?.plugins?.[id.slice(0, slash)]?.rules?.[id.slice(slash + 1)];
+
+            return Boolean(rule?.meta?.deprecated);
+          });
+
+        assert.deepEqual(deprecated, [], `expected no deprecated rule to be switched on, got: ${deprecated.join(', ')}`);
+      });
+    }
   }
 });

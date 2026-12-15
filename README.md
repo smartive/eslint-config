@@ -49,7 +49,7 @@ To use eslint add the following to your package.json:
 - [`@eslint-react/eslint-plugin`](https://eslint-react.xyz/) (`react` and `nextjs` rule sets)
 - [`eslint-plugin-jsx-a11y-x`](https://github.com/es-tooling/eslint-plugin-jsx-a11y-x) (`react` and `nextjs` rule sets)
 - [`eslint-plugin-prettier`](https://github.com/prettier/eslint-plugin-prettier)
-- [`@stylistic/eslint-plugin`](https://eslint.style/) (`react` and `nextjs` rule sets)
+- [`@stylistic/eslint-plugin`](https://eslint.style/)
 - [`@next/eslint-plugin-next`](https://nextjs.org/docs/app/api-reference/config/eslint) (`nextjs` rule set, as an
   optional peer dependency)
 
@@ -230,11 +230,34 @@ and these are switched off:
 list semantics of a list styled `list-style: none` (Tailwind's `list-none`, for instance), and
 `role="list"` is the standard way to restore them.
 
+## Replaced deprecated rules
+
+ESLint and typescript-eslint deprecated three rules this package used to switch on. A deprecated rule
+keeps working until it is removed, and then a config naming it fails to load, so every rule set now uses
+the replacement instead:
+
+| Deprecated rule                      | Replacement                                                                                                                                                      | Reports                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `newline-before-return`              | [`@stylistic/padding-line-between-statements`](https://eslint.style/rules/padding-line-between-statements), `{ blankLine: 'always', prev: '*', next: 'return' }` | a `return` without a blank line before it, unless it is the first statement in its block |
+| `no-extra-semi`                      | [`@stylistic/no-extra-semi`](https://eslint.style/rules/no-extra-semi)                                                                                           | a semicolon that does nothing                                                            |
+| `@typescript-eslint/no-var-requires` | [`@typescript-eslint/no-require-imports`](https://typescript-eslint.io/rules/no-require-imports)                                                                 | `require()` calls                                                                        |
+
+The two `@stylistic` rules report the same code as the core rules they replace, and are auto-fixable the
+same way. `no-var-requires` was a `warn`; `no-require-imports` already came at `error` from
+typescript-eslint's `recommended-type-checked` preset, which flags every `require()`, not only those
+assigned to a variable. So `no-var-requires` is simply dropped, and nothing new is reported.
+
+An override naming one of the old rules no longer has any effect. `'newline-before-return': 'off'` leaves
+the old rule off and the new one on — turn off the replacement instead. This finds every mention:
+
+```sh
+$ grep -rnE 'newline-before-return|no-extra-semi|no-var-requires' --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' .
+```
+
 ## Stylistic JSX rules
 
-[ESLint Stylistic](https://eslint.style/) is registered in the `react` and `nextjs` rule sets.
-
-Three rules are enabled:
+[ESLint Stylistic](https://eslint.style/) is registered in every rule set. In the `react` and `nextjs` rule
+sets, three JSX rules are enabled:
 
 | Rule                                  | Flags                                                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------ |
